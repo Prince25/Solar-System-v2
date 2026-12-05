@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive 3D solar system simulator using J2000.0 Keplerian orbital elements and a live date.">
+    <meta name="theme-color" content="#050708">
+    <meta name="color-scheme" content="dark">
+    <title>Solar System - 3D Simulator</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23050708'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23f29f3d'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%2345b6c8' stroke-width='1.5' transform='rotate(-20 16 16)'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="app">
+        <div class="viewport" id="viewport">
+            <div class="stars" id="stars">
+                <div class="milky"></div>
+            </div>
+            <canvas class="fx" id="fx"></canvas>
+            <div class="scene" id="scene">
+                <div class="plane" id="plane"></div>
+            </div>
+            <div class="tooltip" id="tooltip"></div>
+            <div class="hint" id="hint">Drag rotate · Scroll zoom · Shift-drag pan · Space pause · H shortcuts</div>
+        </div>
+
+        <div class="brand">
+            <h1>Solar System</h1>
+            <span class="epoch">J2000.0</span>
+        </div>
+
+        <div class="telemetry" aria-label="Simulation telemetry">
+            <div class="hud-item"><span class="hud-k">UTC</span><span class="hud-v hud-date" id="hudDate">—</span></div>
+            <div class="hud-item"><span class="hud-k">RATE</span><span class="hud-v hud-rate" id="hudRate">—</span></div>
+            <div class="hud-item"><span class="hud-k">CAM</span><span class="hud-v hud-cam" id="hudView">—</span></div>
+            <div class="hud-item"><span class="hud-k">FPS</span><span class="hud-v hud-fps" id="hudFps">—</span></div>
+        </div>
+
+        <nav class="rail" id="rail" aria-label="Simulator controls">
+            <button type="button" class="rail-btn playing" id="railPlayBtn" aria-pressed="true" title="Pause / resume (Space)" aria-label="Pause or resume">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+                    <rect x="2.5" y="2" width="3.2" height="10" rx="0.5"></rect>
+                    <rect x="8.3" y="2" width="3.2" height="10" rx="0.5"></rect>
+                </svg>
+            </button>
+            <span class="rail-sep" aria-hidden="true"></span>
+            <button type="button" class="rail-btn" data-pane="playback" aria-expanded="false" aria-controls="controls" title="Playback" aria-label="Playback">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6"></circle>
+                    <polyline points="8 4.8 8 8 10.6 9.5"></polyline>
+                </svg>
+            </button>
+            <button type="button" class="rail-btn" data-pane="camera" aria-expanded="false" aria-controls="controls" title="Camera" aria-label="Camera">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4.2" width="8.5" height="7.6" rx="1"></rect>
+                    <polygon points="10.5 6.8 14 4.8 14 11.2 10.5 9.2"></polygon>
+                </svg>
+            </button>
+            <button type="button" class="rail-btn" data-pane="layers" aria-expanded="false" aria-controls="controls" title="Layers" aria-label="Layers">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="8 2.2 14 5.5 8 8.8 2 5.5"></polygon>
+                    <polyline points="2 8.2 8 11.5 14 8.2"></polyline>
+                    <polyline points="2 10.9 8 14.2 14 10.9"></polyline>
+                </svg>
+            </button>
+            <button type="button" class="rail-btn" data-pane="bodies" aria-expanded="false" aria-controls="controls" title="Bodies" aria-label="Bodies">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <ellipse cx="8" cy="8" rx="6.5" ry="3.1" transform="rotate(-24 8 8)"></ellipse>
+                    <circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"></circle>
+                </svg>
+            </button>
+            <span class="rail-spacer" aria-hidden="true"></span>
+            <button type="button" class="rail-btn" id="railFsBtn" aria-pressed="false" title="Enter fullscreen" aria-label="Toggle fullscreen">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="2 5.5 2 2 5.5 2"></polyline>
+                    <polyline points="10.5 2 14 2 14 5.5"></polyline>
+                    <polyline points="14 10.5 14 14 10.5 14"></polyline>
+                    <polyline points="5.5 14 2 14 2 10.5"></polyline>
+                </svg>
+            </button>
+            <button type="button" class="rail-btn" id="helpBtn" title="Keyboard shortcuts (H)" aria-label="Keyboard shortcuts">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="8" r="6"></circle>
+                    <path d="M6.2 6.3a1.9 1.9 0 0 1 3.6.7c0 1.3-1.8 1.6-1.8 2.8"></path>
+                    <circle cx="8" cy="11.9" r="0.6" fill="currentColor" stroke="none"></circle>
+                </svg>
+            </button>
+        </nav>
+
+        <aside class="panel drawer" id="controls" hidden>
+            <div class="panel-head">
+                <h2 id="drawerTitle">Playback</h2>
+                <button type="button" class="close" id="drawerClose" title="Close (Esc)" aria-label="Close panel">×</button>
+            </div>
+            <div class="panel-body">
+                <section class="pane active" data-pane="playback">
+                    <div class="row">
+                        <button type="button" class="btn primary" id="pauseBtn">Pause</button>
+                        <button type="button" class="btn" id="todayBtn" title="Jump the clock to today">Today</button>
+                        <button type="button" class="btn" id="resetBtn" title="Reset camera, speed and date">Reset</button>
+                    </div>
+                    <div class="slider-row">
+                        <label for="speedControl">Time rate</label>
+                        <input type="range" id="speedControl" min="0" max="100" step="1" value="48">
+                        <span class="val" id="speedValue">—</span>
+                    </div>
+                    <div class="chips" id="speedPresets">
+                        <button type="button" class="chip" data-dps="0.041667">1 hr/s</button>
+                        <button type="button" class="chip" data-dps="1">1 day/s</button>
+                        <button type="button" class="chip" data-dps="7">1 wk/s</button>
+                        <button type="button" class="chip" data-dps="30.44">1 mo/s</button>
+                        <button type="button" class="chip" data-dps="365.25">1 yr/s</button>
+                    </div>
+                    <div class="select-row">
+                        <label for="dateInput">Jump to date</label>
+                        <input type="date" id="dateInput" lang="en">
+                    </div>
+                </section>
+
+                <section class="pane" data-pane="camera">
+                    <div class="chips">
+                        <button type="button" class="chip" data-view="top">Top-down</button>
+                        <button type="button" class="chip" data-view="tilt">Tilted</button>
+                        <button type="button" class="chip" data-view="edge">Edge-on</button>
+                        <button type="button" class="chip" data-view="fit">Fit system</button>
+                    </div>
+                    <div class="slider-row">
+                        <label for="tiltControl">Orbit tilt</label>
+                        <input type="range" id="tiltControl" min="1" max="8" step="1" value="1">
+                        <span class="val" id="tiltValue">1×</span>
+                    </div>
+                    <div class="select-row">
+                        <label for="followSelect">Lock camera on</label>
+                        <select id="followSelect">
+                            <option value="">Free camera</option>
+                        </select>
+                    </div>
+                </section>
+
+                <section class="pane" data-pane="layers">
+                    <div class="toggles" id="toggles"></div>
+                </section>
+
+                <section class="pane" data-pane="bodies">
+                    <div class="bodies" id="bodyList"></div>
+                </section>
+            </div>
+        </aside>
+
+        <aside class="panel info" id="info" hidden>
+            <button type="button" class="close" id="infoClose" title="Close (Esc)" aria-label="Close info panel">×</button>
+            <div class="info-head">
+                <span class="swatch" id="infoSwatch"></span>
+                <div>
+                    <h2 id="infoName">—</h2>
+                    <p class="tag" id="infoTag"></p>
+                </div>
+            </div>
+            <div class="tabs" role="tablist">
+                <button type="button" class="tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+                <button type="button" class="tab" data-tab="orbit" role="tab" aria-selected="false">Orbit</button>
+                <button type="button" class="tab" data-tab="physical" role="tab" aria-selected="false">Physical</button>
+            </div>
+            <div class="tab-panel active" id="tab-overview">
+                <p class="fact" id="infoFact"></p>
+                <ul class="kv" id="infoOverview"></ul>
+            </div>
+            <div class="tab-panel" id="tab-orbit">
+                <ul class="kv" id="infoOrbit"></ul>
+                <div class="progress-wrap">
+                    <span>Orbit completed</span>
+                    <div class="progress">
+                        <div class="progress-bar" id="orbitProgress"></div>
+                    </div>
+                    <span id="orbitPct">0%</span>
+                </div>
+            </div>
+            <div class="tab-panel" id="tab-physical">
+                <ul class="kv" id="infoPhysical"></ul>
+            </div>
+            <div class="info-actions">
+                <button type="button" class="btn" id="followBtn">Lock camera</button>
+                <button type="button" class="btn" id="clearBtn">Clear</button>
+            </div>
+        </aside>
+
+        <div class="help" id="help" hidden>
+            <div class="help-card">
+                <h2>Controls</h2>
+                <div class="keys">
+                    <div><span>Pause / resume</span><kbd>Space</kbd></div>
+                    <div><span>Rotate camera</span><kbd>Drag</kbd> <kbd>↑ ↓ ← →</kbd></div>
+                    <div><span>Zoom</span><kbd>Wheel</kbd> <kbd>+ −</kbd></div>
+                    <div><span>Pan</span><kbd>Shift + drag</kbd></div>
+                    <div><span>Select a body</span><kbd>1…9 0</kbd> <kbd>Click</kbd></div>
+                    <div><span>Toggle labels</span><kbd>L</kbd></div>
+                    <div><span>Toggle orbits</span><kbd>O</kbd></div>
+                    <div><span>Toggle moons</span><kbd>M</kbd></div>
+                    <div><span>Toggle comets</span><kbd>C</kbd></div>
+                    <div><span>Asteroid / Kuiper belt</span><kbd>B</kbd> <kbd>K</kbd></div>
+                    <div><span>Toggle AU grid</span><kbd>G</kbd></div>
+                    <div><span>Cycle camera lock</span><kbd>F</kbd></div>
+                    <div><span>Jump to today</span><kbd>T</kbd></div>
+                    <div><span>Fit whole system</span><kbd>Home</kbd></div>
+                    <div><span>Close / clear</span><kbd>Esc</kbd></div>
+                    <div><span>This panel</span><kbd>H</kbd> <kbd>?</kbd></div>
+                </div>
+                <p>Positions come from J2000.0 Keplerian elements, so bodies sit roughly where they are on the shown
+                    date. Orbital radii are compressed (r ∝ AU<sup>0.32</sup>) to keep the whole system on screen.
+                    Diameters are not to scale unless "True planet sizes" is enabled. Raise "Orbit tilt" to exaggerate
+                    orbital inclinations; Pluto's 17° tilt is the easiest to spot.</p>
+                <button type="button" class="btn primary" id="helpClose" style="margin-top:14px">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script defer src="js/data.js"></script>
+    <script defer src="js/state.js"></script>
+    <script defer src="js/format.js"></script>
+    <script defer src="js/math.js"></script>
+    <script defer src="js/scene.js"></script>
+    <script defer src="js/canvas.js"></script>
+    <script defer src="js/render.js"></script>
+    <script defer src="js/ui.js"></script>
+    <script defer src="js/input.js"></script>
+    <script defer src="js/main.js"></script>
+</body>
+
+</html>
