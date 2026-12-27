@@ -2,19 +2,13 @@
 
 An interactive 3D solar system simulator covering ten planetary and dwarf-planet orbits, the Sun, three comets, thirteen major moons, planetary ring systems, the asteroid and Kuiper belts, and an AU grid. Positions come from osculating J2000.0 Keplerian elements integrated to the displayed date.
 
-Zero dependencies, no build step, no network requests, and no tracking. Ready to host on GitHub Pages.
-
 ## Quick start
 
 ### GitHub Pages
 
-The repository includes `.nojekyll`, `index.html`, and relative paths so it deploys directly:
+https://prince25.github.io/Solar-System-v2/
 
-1. Push to GitHub.
-2. Open **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch** → `main` / `/ (root)`.
-
-### Local preview
+### Local
 
 Open `index.html` directly in a browser, or run a local HTTP server:
 
