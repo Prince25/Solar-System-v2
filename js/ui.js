@@ -202,6 +202,7 @@
     function selectBody(name) {
         const v = BY_NAME.get(name);
         if (!v) return;
+        if (CAM.vw <= 620 && !drawer.hidden) closeDrawer();
         if (state.selected && state.selected !== v) state.selected.el.classList.remove("lit");
         state.selected = v;
         v.el.classList.add("lit");
@@ -331,6 +332,9 @@
         state.panX = 0;
         state.panY = 0;
         state.zoom = fitZoom(viewport);
+        state.tiltX = 1;
+        $("#tiltControl").value = "1";
+        $("#tiltValue").textContent = "1×";
         setFollow("");
         speedSlider.value = "48";
         setDps(sliderToDps(48), false);

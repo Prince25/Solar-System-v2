@@ -10,7 +10,7 @@
     const {
         pauseBtn, railPlayBtn, railFsBtn, drawer, speedSlider, followSelect, dateInput,
         setHover, selectBody, clearSelection, setActiveTab, setPlaying, setDps,
-        toggleLayer, setView, setFollow, resetAll, toggleHelp, closeDrawer, toggleDrawer,
+        toggleLayer, setView, markView, setFollow, resetAll, toggleHelp, closeDrawer, toggleDrawer,
         syncFullscreenBtn, toggleFullscreen
     } = SS.ui;
 
@@ -78,9 +78,11 @@
             if (e.shiftKey || e.buttons === 2 || e.buttons === 4) {
                 state.panX += dx; state.panY += dy;
                 if (state.follow) setFollow("");
+                markView("");
             } else {
                 state.yaw += dx * 0.3;
                 state.pitch = clamp(state.pitch + dy * 0.28, 0, PITCH_MAX);
+                markView("");
             }
         });
 
@@ -121,10 +123,10 @@
             }
             switch (key.toLowerCase()) {
                 case " ": setPlaying(!state.playing); e.preventDefault(); break;
-                case "arrowleft": state.yaw -= 5; e.preventDefault(); break;
-                case "arrowright": state.yaw += 5; e.preventDefault(); break;
-                case "arrowup": state.pitch = clamp(state.pitch - 5, 0, PITCH_MAX); e.preventDefault(); break;
-                case "arrowdown": state.pitch = clamp(state.pitch + 5, 0, PITCH_MAX); e.preventDefault(); break;
+                case "arrowleft": state.yaw -= 5; markView(""); e.preventDefault(); break;
+                case "arrowright": state.yaw += 5; markView(""); e.preventDefault(); break;
+                case "arrowup": state.pitch = clamp(state.pitch - 5, 0, PITCH_MAX); markView(""); e.preventDefault(); break;
+                case "arrowdown": state.pitch = clamp(state.pitch + 5, 0, PITCH_MAX); markView(""); e.preventDefault(); break;
                 case "+": case "=": setZoom(state.zoom * 1.3); break;
                 case "-": case "_": setZoom(state.zoom / 1.3); break;
                 case "l": toggleLayer("labels"); break;
