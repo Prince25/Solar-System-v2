@@ -90,7 +90,7 @@
 
         viewport.addEventListener("wheel", e => {
             e.preventDefault();
-            const factor = Math.pow(0.9985, -e.deltaY * (e.deltaMode === 1 ? 18 : 1));
+            const factor = Math.pow(0.9985, e.deltaY * (e.deltaMode === 1 ? 18 : 1));
             zoomAt(state.zoom * factor, e.clientX, e.clientY);
         }, { passive: false });
 
