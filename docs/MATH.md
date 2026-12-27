@@ -143,7 +143,8 @@ Scaling perspective distance with zoom keeps vanishing distortion constant and p
 The orbit-tilt slider (1×–8×) scales `sin i` rather than `i` directly:
 
 ```js
-b.iEx = asin(clamp(sin(b.iR) * state.tiltX, -1, 1))
+ex    = asin(clamp(sin(b.iR) * state.tiltX, -1, 1))
+b.iEx = b.iR > Math.PI / 2 ? Math.PI - ex : ex   // preserve retrograde (>90 deg)
 ```
 
 The same saturating law is applied to belt rocks in `drawBelt()`. Clamping to `[-1, 1]` prevents `asin` from returning `NaN` for steep orbits (Pluto and Halley saturate to 90° above ~3.3×–3.4×). Orbit ring geometry is cached per body and invalidated when `state.tiltX` changes.

@@ -22,8 +22,11 @@
         const bbTransform = `rotateZ(${-state.yaw.toFixed(2)}deg) rotateX(${-state.pitch.toFixed(2)}deg) scale(${Math.pow(1 / state.zoom, 0.55).toFixed(3)})`;
         for (const bb of BB) bb.style.transform = bbTransform;
         /* clamp: sin(i) * tiltX can exceed 1 for steep orbits (Pluto, comets);
-           asin(>1) is NaN and blanks the scene. Saturate at 90 deg. */
-        for (const b of ALL_ELEMENTS) b.iEx = Math.asin(clamp(Math.sin(b.iR) * state.tiltX, -1, 1));
+           asin(>1) is NaN and blanks the scene. Saturate at 90 deg; reflect retrograde (>90 deg). */
+        for (const b of ALL_ELEMENTS) {
+            const ex = Math.asin(clamp(Math.sin(b.iR) * state.tiltX, -1, 1));
+            b.iEx = b.iR > Math.PI / 2 ? Math.PI - ex : ex;
+        }
         plane.classList.toggle("no-labels", !state.layers.labels);
         plane.classList.toggle("no-moons", !state.layers.moons);
         plane.classList.toggle("no-comets", !state.layers.comets);
