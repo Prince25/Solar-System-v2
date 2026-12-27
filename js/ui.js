@@ -67,7 +67,9 @@
     }
 
     function positionTooltip(v) {
+        if (!v.pos) return;
         projInto(v.pos.x, v.pos.y, v.pos.z, SP);
+        if (!SP.ok) { hideTooltip(); return; }
         tooltip.style.left = (CAM.vw / 2 + SP.sx).toFixed(1) + "px";
         tooltip.style.top = (CAM.vh / 2 + SP.sy - v.sizePx * 0.4).toFixed(1) + "px";
     }

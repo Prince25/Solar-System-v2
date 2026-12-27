@@ -87,6 +87,7 @@
         if (!state.follow) return;
         const v = BY_NAME.get(state.follow);
         if (!v || !v.pos) return;
+        syncCamera();
         projInto(v.pos.x, v.pos.y, v.pos.z, SP);
         if (!isFinite(SP.rawX) || !isFinite(SP.rawY)) return;   // never let a bad position poison the pan
         state.panX = lerp(state.panX, -SP.rawX, 0.16);
