@@ -83,7 +83,7 @@
         CAM.perspE = perspNow();
     }
 
-    /* Mirror #plane CSS chain: translate(pan) · scale(zoom) · rotateX(pitch) · rotateZ(yaw),
+    /* Mirror #plane CSS chain: translate(pan) · scale3d(zoom) · rotateX(pitch) · rotateZ(yaw),
        then parent perspective (after pan). Returns viewport-centre offset.
        raw = pre-perspective (required for camera lock, not sx); ok = false behind camera. */
     const SP = { x: 0, y: 0, sx: 0, sy: 0, rawX: 0, rawY: 0, depth: 0, k: 1, ok: true };   // scratch: never re-allocated per frame

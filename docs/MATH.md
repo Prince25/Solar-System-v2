@@ -107,7 +107,7 @@ Bodies are positioned with CSS 3D transforms, while orbit paths, the AU grid, an
 **CSS (`applyCamera()`):**
 
 ```text
-#plane:    translate3d(panX, panY, 0) scale(zoom) rotateX(pitch) rotateZ(yaw)
+#plane:    translate3d(panX, panY, 0) scale3d(zoom, zoom, zoom) rotateX(pitch) rotateZ(yaw)
 #viewport: perspective: perspE px
 ```
 

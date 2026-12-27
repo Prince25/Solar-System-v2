@@ -13,10 +13,11 @@
         syncCamera();
         if (CAM.perspE !== lastPersp) {
             lastPersp = CAM.perspE;
-            viewport.style.perspective = CAM.perspE.toFixed(0) + "px";
+            viewport.style.perspective = CAM.perspE.toFixed(2) + "px";
         }
+        const z = state.zoom.toFixed(4);
         plane.style.transform =
-            `translate3d(${state.panX.toFixed(2)}px, ${state.panY.toFixed(2)}px, 0) scale(${state.zoom.toFixed(4)}) ` +
+            `translate3d(${state.panX.toFixed(2)}px, ${state.panY.toFixed(2)}px, 0) scale3d(${z}, ${z}, ${z}) ` +
             `rotateX(${state.pitch.toFixed(2)}deg) rotateZ(${state.yaw.toFixed(2)}deg)`;
         const bbTransform = `rotateZ(${-state.yaw.toFixed(2)}deg) rotateX(${-state.pitch.toFixed(2)}deg) scale(${Math.pow(1 / state.zoom, 0.55).toFixed(3)})`;
         for (const bb of BB) bb.style.transform = bbTransform;
