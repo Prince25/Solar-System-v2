@@ -130,9 +130,9 @@
 
     function buildComet(c) {
         const root = el("body comet", plane);
-        const tail = el("tail", root);
-        const ion = el("ion-tail", root);
         const bb = makeBillboard(root);
+        const tail = el("tail", bb);
+        const ion = el("ion-tail", bb);
         const d = 4;
         const sprite = el("sprite", bb);
         sprite.style.setProperty("--c", c.color);

@@ -70,7 +70,7 @@
             }
 
             if (v.isComet) {
-                const ang = Math.atan2(p.y, p.x) / DEG;
+                const ang = Math.atan2(-dy, -dx) / DEG;
                 const strength = clamp(Math.pow(3.2 / Math.max(0.6, p.rAUtrue), 1.3), 0.12, 2.4);
                 const lenPx = v.b.tail * strength;
                 v.tail.style.width = lenPx.toFixed(1) + "px";
