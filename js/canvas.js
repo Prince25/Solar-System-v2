@@ -162,7 +162,7 @@
         if (state.layers.kuiper) drawBelt("kuiper", 0.8);
         if (state.layers.orbits) {
             for (const v of VIEW) {
-                if (!v.isSun) drawOrbit(v);
+                if (!v.isSun && (!v.isComet || state.layers.comets)) drawOrbit(v);
             }
         }
     }
