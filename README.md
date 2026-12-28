@@ -2,6 +2,8 @@
 
 An interactive 3D solar system simulator covering ten planetary and dwarf-planet orbits, the Sun, three comets, thirteen major moons, planetary ring systems, the asteroid and Kuiper belts, and an AU grid. Positions come from osculating J2000.0 Keplerian elements integrated to the displayed date.
 
+It's an upgrade over the previous solar system project I developed in school: https://github.com/Prince25/Solar-System
+
 ## Quick start
 
 ### GitHub Pages
