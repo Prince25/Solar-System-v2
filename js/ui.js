@@ -2,9 +2,9 @@
 (() => {
     "use strict";
     const SS = (globalThis.SolarSystem = globalThis.SolarSystem || {});
-    const { BODIES, SUN, COMETS } = SS.data;
+    const { BODIES, SUN, COMETS, EVENTS } = SS.data;
     const { DEG, TAU, J2000_MS, DPS_MIN, DPS_MAX, $, $$, clamp, pad2, nowDays, sliderToDps, dpsToSlider, state } = SS.state;
-    const { formatRate, formatDuration, fmtAU, fmtMkm, orbSpeed, normDeg, dash } = SS.format;
+    const { formatRate, formatLightTime, formatDuration, fmtAU, fmtMkm, orbSpeed, normDeg, dash } = SS.format;
     const { CAM, SP, fitZoom, projInto } = SS.math;
     const { viewport, BY_NAME, applySizes } = SS.scene;
     const { applyCamera } = SS.render;
@@ -17,6 +17,7 @@
     const speedValue = $("#speedValue");
 
     const pauseBtn = $("#pauseBtn");
+    const dirBtn = $("#dirBtn");
     const railPlayBtn = $("#railPlayBtn");
     const railFsBtn = $("#railFsBtn");
     const drawer = $("#controls");
@@ -24,6 +25,7 @@
     const speedSlider = $("#speedControl");
     const followSelect = $("#followSelect");
     const dateInput = $("#dateInput");
+    const epochSelect = $("#epochSelect");
 
     const DRAWER_TITLES = {
         playback: "Playback",
@@ -38,6 +40,7 @@
     let activePane = null;
 
     let liveRefs = null;
+    let liveSunEarth = null;
     const rows = [];
 
     const LAYER_DEFS = [
@@ -111,7 +114,8 @@
         if (isSun) {
             kv($("#infoOverview"), [
                 ["Diameter", SUN.diameter], ["Mass", SUN.mass], ["Surface gravity", SUN.gravity],
-                ["Composition", SUN.atmosphere], ["Rotation", SUN.day], ["Mean distance to Earth", "149.6 million km"]
+                ["Composition", SUN.atmosphere], ["Rotation", SUN.day],
+                ["Distance to Earth", `<span id="liveSunEarth">—</span>`]
             ]);
             kv($("#infoPhysical"), [
                 ["Diameter", SUN.diameter], ["Mass", SUN.mass], ["Surface gravity", SUN.gravity],
@@ -124,7 +128,9 @@
                 ["Solar-system barycentre", "often outside the solar disc"]
             ]);
             liveRefs = null;
+            liveSunEarth = $("#liveSunEarth");
         } else {
+            const isEarth = b.name === "Earth";
             const range = b.distance || ((b.a * (1 - b.e)).toFixed(2) + " – " + (b.a * (1 + b.e)).toFixed(1) + " AU");
             const period = b.year || formatDuration(b.P);
             kv($("#infoOverview"), [
@@ -145,13 +151,18 @@
                 ["Longitude of perihelion", b.peri + "°"],
                 ["Sidereal period", b.P.toLocaleString("en-US") + " days"],
                 ["Distance from Sun right now", `<span id="liveDist">—</span>`],
+                [isEarth ? "Light time from Sun" : "Distance from Earth", `<span id="liveEarth">—</span>`],
+                ["Ecliptic latitude", `<span id="liveLat">—</span>`],
                 ["Orbital speed right now", `<span id="liveSpeed">—</span>`],
                 ["True anomaly", `<span id="liveNu">—</span>`],
                 ["Next perihelion in", `<span id="liveNext">—</span>`]
             ]);
+            liveSunEarth = null;
             liveRefs = {
-                dist: $("#liveDist"), speed: $("#liveSpeed"), nu: $("#liveNu"),
-                next: $("#liveNext"), bar: $("#orbitProgress"), pct: $("#orbitPct")
+                isEarth,
+                dist: $("#liveDist"), earth: $("#liveEarth"), lat: $("#liveLat"),
+                speed: $("#liveSpeed"), nu: $("#liveNu"), next: $("#liveNext"),
+                bar: $("#orbitProgress"), pct: $("#orbitPct")
             };
         }
         refreshLiveStats(v);
@@ -190,9 +201,25 @@
     }
 
     function refreshLiveStats(v) {
+        const earth = BY_NAME.get("Earth");
+        if (v.isSun) {
+            if (liveSunEarth && earth && earth.pos) {
+                const r = earth.pos.rAUtrue;
+                liveSunEarth.textContent = fmtAU(r) + " · " + formatLightTime(r);
+            }
+            return;
+        }
         if (!liveRefs || !v.pos) return;
         const p = v.pos;
         liveRefs.dist.textContent = fmtAU(p.rAUtrue) + " · " + fmtMkm(p.rAUtrue);
+        if (liveRefs.isEarth) {
+            liveRefs.earth.textContent = formatLightTime(p.rAUtrue);
+        } else if (earth && earth.pos) {
+            const ep = earth.pos;
+            const dE = Math.hypot(p.xAU - ep.xAU, p.yAU - ep.yAU, p.zAU - ep.zAU);
+            liveRefs.earth.textContent = fmtAU(dE) + " · " + formatLightTime(dE);
+        }
+        liveRefs.lat.textContent = (p.latDeg >= 0 ? "+" : "−") + Math.abs(p.latDeg).toFixed(1) + "°";
         liveRefs.speed.textContent = orbSpeed(v.b.a, p.rAUtrue).toFixed(2) + " km/s";
         liveRefs.nu.textContent = normDeg((p.u - v.b.w) / DEG).toFixed(1) + "°";
         const frac = p.meanAnomaly / TAU;
@@ -216,6 +243,7 @@
         if (state.selected) state.selected.el.classList.remove("lit");
         state.selected = null;
         liveRefs = null;
+        liveSunEarth = null;
         $("#info").hidden = true;
         markBodyList();
     }
@@ -226,7 +254,15 @@
         const iso = (y < 0 ? "-" : "") + String(Math.abs(y)).padStart(4, "0") + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
         hudDate.textContent = iso;
         if (document.activeElement !== dateInput && y >= 1000 && y <= 9999) dateInput.value = iso;
-        hudRate.textContent = formatRate(state.dps);
+        if (!state.playing) {
+            hudRate.textContent = "PAUSED";
+            hudRate.classList.add("paused");
+            hudRate.classList.remove("rev");
+        } else {
+            hudRate.textContent = formatRate(state.dps, state.dir);
+            hudRate.classList.remove("paused");
+            hudRate.classList.toggle("rev", state.dir < 0);
+        }
         hudView.textContent = `${Math.round(state.pitch)}° / ${Math.round(((state.yaw % 360) + 360) % 360)}° · ${state.zoom.toFixed(2)}×`;
         hudFps.textContent = Math.round(fps);
         for (const r of rows) {
@@ -246,10 +282,17 @@
         railPlayBtn.innerHTML = on ? PAUSE_ICON : PLAY_ICON;
     }
 
+    function setDir(dir) {
+        state.dir = dir < 0 ? -1 : 1;
+        dirBtn.textContent = state.dir < 0 ? "Rev" : "Fwd";
+        dirBtn.setAttribute("aria-pressed", String(state.dir < 0));
+        speedValue.textContent = formatRate(state.dps, state.dir);
+    }
+
     function setDps(d, syncSlider = true) {
         state.dps = clamp(d, DPS_MIN, DPS_MAX);
         if (syncSlider) speedSlider.value = String(Math.round(dpsToSlider(state.dps)));
-        speedValue.textContent = formatRate(state.dps);
+        speedValue.textContent = formatRate(state.dps, state.dir);
         $$("#speedPresets .chip").forEach(c => c.classList.toggle("on", Math.abs(parseFloat(c.dataset.dps) - state.dps) < 1e-6));
     }
 
@@ -276,20 +319,27 @@
 
     function buildBodyList() {
         const host = $("#bodyList");
-        const items = [
-            { name: "Sun", color: SUN.color, live: false },
-            ...BODIES.map(b => ({ name: b.name, color: b.color, live: true })),
-            ...COMETS.map(c => ({ name: c.name, color: c.color, live: true }))
+        const groups = [
+            { title: "STAR", items: [{ name: "Sun", color: SUN.color, live: false }] },
+            { title: "PLANETS", items: BODIES.filter(b => b.group !== "dwarf").map(b => ({ name: b.name, color: b.color, live: true })) },
+            { title: "DWARF PLANETS", items: BODIES.filter(b => b.group === "dwarf").map(b => ({ name: b.name, color: b.color, live: true })) },
+            { title: "COMETS", items: COMETS.map(c => ({ name: c.name, color: c.color, live: true })) }
         ];
-        for (const it of items) {
-            const row = document.createElement("button");
-            row.type = "button";
-            row.className = "body-row";
-            row.dataset.body = it.name;
-            row.style.setProperty("--c", it.color);
-            row.innerHTML = `<span class="swatch"></span><span>${it.name}</span><span class="au"></span>`;
-            host.appendChild(row);
-            rows.push({ name: it.name, el: row, au: row.querySelector(".au"), live: it.live });
+        for (const g of groups) {
+            const hd = document.createElement("div");
+            hd.className = "body-group";
+            hd.textContent = g.title;
+            host.appendChild(hd);
+            for (const it of g.items) {
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "body-row";
+                row.dataset.body = it.name;
+                row.style.setProperty("--c", it.color);
+                row.innerHTML = `<span class="swatch"></span><span>${it.name}</span><span class="au"></span>`;
+                host.appendChild(row);
+                rows.push({ name: it.name, el: row, au: row.querySelector(".au"), live: it.live });
+            }
         }
     }
 
@@ -309,12 +359,63 @@
         for (const b of [...BODIES, ...COMETS]) add(b.name);
     }
 
+    function buildEpochOptions() {
+        const ph = document.createElement("option");
+        ph.value = "";
+        ph.textContent = "— Select event —";
+        epochSelect.appendChild(ph);
+        EVENTS.forEach((ev, idx) => {
+            const o = document.createElement("option");
+            o.value = String(idx);
+            o.textContent = ev.label;
+            epochSelect.appendChild(o);
+        });
+    }
+
+    function jumpToEvent(rawIdx) {
+        if (rawIdx === "") return;
+        const ev = EVENTS[parseInt(rawIdx, 10)];
+        epochSelect.value = "";
+        if (!ev) return;
+        if (ev.date === "today") {
+            state.days = nowDays();
+        } else {
+            const ms = Date.parse(ev.date + "T12:00:00Z");
+            if (!Number.isNaN(ms)) state.days = (ms - J2000_MS) / 86400000;
+        }
+        if (ev.layer && !state.layers[ev.layer]) toggleLayer(ev.layer);
+        if (ev.focus) selectBody(ev.focus);
+    }
+
+    function cancelCamTarget() {
+        state.camTarget = null;
+    }
+
     function setView(kind) {
-        if (kind === "top") { state.pitch = 0; state.zoom = Math.min(state.zoom, fitZoom(viewport)); }
-        else if (kind === "tilt") { state.pitch = 58; state.yaw = -18; state.zoom = fitZoom(viewport); }
-        else if (kind === "edge") { state.pitch = 88; state.zoom = Math.min(state.zoom, fitZoom(viewport)); }
-        else if (kind === "fit") { state.zoom = fitZoom(viewport); state.panX = 0; state.panY = 0; setFollow(""); }
+        const fit = fitZoom(viewport);
+        if (kind === "top") state.camTarget = { pitch: 0, zoom: Math.min(state.zoom, fit) };
+        else if (kind === "tilt") state.camTarget = { pitch: 58, yaw: -18, zoom: fit };
+        else if (kind === "edge") state.camTarget = { pitch: 88, zoom: Math.min(state.zoom, fit) };
+        else if (kind === "fit") {
+            setFollow("");
+            state.camTarget = { zoom: fit, panX: 0, panY: 0 };
+        }
         markView(kind);
+    }
+
+    function focusBody(name) {
+        const v = BY_NAME.get(name);
+        if (!v) return;
+        if (v.isComet && !state.layers.comets) toggleLayer("comets");
+        selectBody(name);
+        setFollow(name);
+        let targetZoom = 3.2;
+        if (v.isSun) targetZoom = Math.max(1.2, fitZoom(viewport) * 1.4);
+        else if (v.isComet) targetZoom = 2.4;
+        else if (v.b.name === "Pluto") targetZoom = 3.0;
+        else if (v.b.re >= 3.8) targetZoom = 2.6;
+        state.camTarget = { zoom: targetZoom };
+        markView("");
     }
 
     function markView(kind) {
@@ -329,15 +430,12 @@
 
     function resetAll() {
         state.days = nowDays();
-        state.pitch = 58;
-        state.yaw = -18;
-        state.panX = 0;
-        state.panY = 0;
-        state.zoom = fitZoom(viewport);
         state.tiltX = 1;
         $("#tiltControl").value = "1";
         $("#tiltValue").textContent = "1×";
         setFollow("");
+        state.camTarget = { pitch: 58, yaw: -18, panX: 0, panY: 0, zoom: fitZoom(viewport) };
+        setDir(1);
         speedSlider.value = "48";
         setDps(sliderToDps(48), false);
         setPlaying(true);
@@ -346,7 +444,10 @@
     }
 
     function toggleHelp(on) {
-        $("#help").hidden = !on;
+        const help = $("#help");
+        help.hidden = !on;
+        if (on) $("#helpClose").focus();
+        else $("#helpBtn").focus();
     }
 
     function isFullscreen() {
@@ -376,10 +477,11 @@
     }
 
     SS.ui = {
-        pauseBtn, railPlayBtn, railFsBtn, drawer, speedSlider, followSelect, dateInput,
+        pauseBtn, dirBtn, railPlayBtn, railFsBtn, drawer, speedSlider, followSelect, dateInput, epochSelect,
         setHover, setActiveTab, selectBody, clearSelection, updateReadouts,
-        setPlaying, setDps, buildToggles, toggleLayer, buildBodyList,
-        markBodyList, buildFollowOptions, setView, markView, setFollow, resetAll, toggleHelp,
+        setPlaying, setDir, setDps, buildToggles, toggleLayer, buildBodyList,
+        markBodyList, buildFollowOptions, buildEpochOptions, jumpToEvent,
+        cancelCamTarget, setView, focusBody, markView, setFollow, resetAll, toggleHelp,
         openDrawer, closeDrawer, toggleDrawer, syncFullscreenBtn, toggleFullscreen
     };
 })();

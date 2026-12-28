@@ -15,16 +15,14 @@
 <body>
     <div class="app">
         <div class="viewport" id="viewport">
-            <div class="stars" id="stars">
-                <div class="milky"></div>
-            </div>
             <canvas class="fx" id="fx"></canvas>
             <div class="scene" id="scene">
                 <div class="plane" id="plane"></div>
             </div>
             <div class="tooltip" id="tooltip"></div>
-            <div class="hint" id="hint">Drag rotate · Scroll zoom · Shift-drag pan · Space pause · H shortcuts</div>
+            <div class="hint" id="hint">Drag rotate · Scroll zoom · Double-click focus · Space pause · H shortcuts</div>
         </div>
+        <div class="labels" id="labels" aria-hidden="true"></div>
 
         <div class="brand">
             <h1>Solar System</h1>
@@ -98,6 +96,7 @@
                 <section class="pane active" data-pane="playback">
                     <div class="row">
                         <button type="button" class="btn primary" id="pauseBtn">Pause</button>
+                        <button type="button" class="btn" id="dirBtn" aria-pressed="false" title="Reverse time direction (R)">Fwd</button>
                         <button type="button" class="btn" id="todayBtn" title="Jump the clock to today">Today</button>
                         <button type="button" class="btn" id="resetBtn" title="Reset camera, speed and date">Reset</button>
                     </div>
@@ -116,6 +115,10 @@
                     <div class="select-row">
                         <label for="dateInput">Jump to date</label>
                         <input type="date" id="dateInput" lang="en">
+                    </div>
+                    <div class="select-row">
+                        <label for="epochSelect">Jump to event</label>
+                        <select id="epochSelect"></select>
                     </div>
                 </section>
 
@@ -181,19 +184,24 @@
                 <ul class="kv" id="infoPhysical"></ul>
             </div>
             <div class="info-actions">
+                <button type="button" class="btn" id="focusBtn" title="Zoom in and lock camera">Focus</button>
                 <button type="button" class="btn" id="followBtn">Lock camera</button>
                 <button type="button" class="btn" id="clearBtn">Clear</button>
             </div>
         </aside>
 
-        <div class="help" id="help" hidden>
+        <div class="help" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
             <div class="help-card">
-                <h2>Controls</h2>
+                <h2 id="helpTitle">Controls</h2>
                 <div class="keys">
                     <div><span>Pause / resume</span><kbd>Space</kbd></div>
+                    <div><span>Reverse time</span><kbd>R</kbd></div>
+                    <div><span>Halve / double rate</span><kbd>[ ]</kbd></div>
+                    <div><span>Step 1 day</span><kbd>, .</kbd></div>
                     <div><span>Rotate camera</span><kbd>Drag</kbd> <kbd>↑ ↓ ← →</kbd></div>
                     <div><span>Zoom</span><kbd>Wheel</kbd> <kbd>+ −</kbd></div>
                     <div><span>Pan</span><kbd>Shift + drag</kbd></div>
+                    <div><span>Focus / fly to body</span><kbd>Dbl-click</kbd></div>
                     <div><span>Select a body</span><kbd>1…9 0</kbd> <kbd>Click</kbd></div>
                     <div><span>Toggle labels</span><kbd>L</kbd></div>
                     <div><span>Toggle orbits</span><kbd>O</kbd></div>

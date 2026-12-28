@@ -8,20 +8,24 @@
     const { viewport, BY_NAME } = SS.scene;
     const { sizeCanvas } = SS.canvas;
     const {
-        pauseBtn, railPlayBtn, railFsBtn, drawer, speedSlider, followSelect, dateInput,
-        setHover, selectBody, clearSelection, setActiveTab, setPlaying, setDps,
-        toggleLayer, setView, markView, setFollow, resetAll, toggleHelp, closeDrawer, toggleDrawer,
-        syncFullscreenBtn, toggleFullscreen
+        pauseBtn, dirBtn, railPlayBtn, railFsBtn, drawer, speedSlider, followSelect, dateInput, epochSelect,
+        setHover, selectBody, clearSelection, setActiveTab, setPlaying, setDir, setDps,
+        toggleLayer, jumpToEvent, cancelCamTarget, setView, focusBody, markView, setFollow, resetAll,
+        toggleHelp, closeDrawer, toggleDrawer, syncFullscreenBtn, toggleFullscreen
     } = SS.ui;
 
     const pointers = new Map();
     let dragMoved = 0, downHit = null, pinchBase = 0, pinchZoom = 1;
+    let lastTapName = "", lastTapTime = 0;
 
     function setZoom(z) {
+        cancelCamTarget();
         state.zoom = clamp(z, ZOOM_MIN, ZOOM_MAX);
+        markView("");
     }
 
     function zoomAt(z, clientX, clientY) {
+        cancelCamTarget();
         const z2 = clamp(z, ZOOM_MIN, ZOOM_MAX);
         if (state.follow) { state.zoom = z2; return; }
         const r = viewport.getBoundingClientRect();
@@ -38,8 +42,22 @@
         if (pointers.size < 2) pinchBase = 0;
         if (pointers.size === 0) viewport.classList.remove("grabbing");
         if (count === 1 && dragMoved < 7) {
-            if (downHit) selectBody(downHit.dataset.body);
-            else clearSelection();
+            if (downHit) {
+                const name = downHit.dataset.body;
+                const now = performance.now();
+                if (name === lastTapName && now - lastTapTime < 320) {
+                    focusBody(name);
+                    lastTapName = "";
+                    lastTapTime = 0;
+                } else {
+                    selectBody(name);
+                    lastTapName = name;
+                    lastTapTime = now;
+                }
+            } else {
+                clearSelection();
+                lastTapName = "";
+            }
         }
         downHit = null;
     }
@@ -72,9 +90,13 @@
             if (pointers.size === 2) {
                 const [a, b] = Array.from(pointers.values());
                 const dist = Math.hypot(a.x - b.x, a.y - b.y);
-                if (pinchBase > 8) state.zoom = clamp(pinchZoom * (dist / pinchBase), ZOOM_MIN, ZOOM_MAX);
+                if (pinchBase > 8) {
+                    zoomAt(pinchZoom * (dist / pinchBase), (a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+                    markView("");
+                }
                 return;
             }
+            cancelCamTarget();
             if (e.shiftKey || e.buttons === 2 || e.buttons === 4) {
                 state.panX += dx; state.panY += dy;
                 if (state.follow) setFollow("");
@@ -123,10 +145,15 @@
             }
             switch (key.toLowerCase()) {
                 case " ": setPlaying(!state.playing); e.preventDefault(); break;
-                case "arrowleft": state.yaw -= 5; markView(""); e.preventDefault(); break;
-                case "arrowright": state.yaw += 5; markView(""); e.preventDefault(); break;
-                case "arrowup": state.pitch = clamp(state.pitch - 5, 0, PITCH_MAX); markView(""); e.preventDefault(); break;
-                case "arrowdown": state.pitch = clamp(state.pitch + 5, 0, PITCH_MAX); markView(""); e.preventDefault(); break;
+                case "r": setDir(-state.dir); break;
+                case "[": setDps(state.dps / 2); break;
+                case "]": setDps(state.dps * 2); break;
+                case ",": state.days -= 1; break;
+                case ".": state.days += 1; break;
+                case "arrowleft": cancelCamTarget(); state.yaw -= 5; markView(""); e.preventDefault(); break;
+                case "arrowright": cancelCamTarget(); state.yaw += 5; markView(""); e.preventDefault(); break;
+                case "arrowup": cancelCamTarget(); state.pitch = clamp(state.pitch - 5, 0, PITCH_MAX); markView(""); e.preventDefault(); break;
+                case "arrowdown": cancelCamTarget(); state.pitch = clamp(state.pitch + 5, 0, PITCH_MAX); markView(""); e.preventDefault(); break;
                 case "+": case "=": setZoom(state.zoom * 1.3); break;
                 case "-": case "_": setZoom(state.zoom / 1.3); break;
                 case "l": toggleLayer("labels"); break;
@@ -149,6 +176,7 @@
         });
 
         pauseBtn.addEventListener("click", () => setPlaying(!state.playing));
+        dirBtn.addEventListener("click", () => setDir(-state.dir));
         railPlayBtn.addEventListener("click", () => setPlaying(!state.playing));
         railFsBtn.addEventListener("click", toggleFullscreen);
         $$(".rail-btn[data-pane]").forEach(btn => btn.addEventListener("click", () => toggleDrawer(btn.dataset.pane)));
@@ -161,6 +189,7 @@
             const t = Date.parse(dateInput.value + "T12:00:00Z");
             if (!Number.isNaN(t)) state.days = (t - J2000_MS) / 86400000;
         });
+        epochSelect.addEventListener("change", e => jumpToEvent(e.target.value));
         $$("[data-view]").forEach(c => c.addEventListener("click", () => setView(c.dataset.view)));
         $("#tiltControl").addEventListener("input", e => {
             state.tiltX = parseInt(e.target.value, 10);
@@ -175,8 +204,15 @@
             const row = e.target.closest(".body-row");
             if (row) selectBody(row.dataset.body);
         });
+        $("#bodyList").addEventListener("dblclick", e => {
+            const row = e.target.closest(".body-row");
+            if (row) focusBody(row.dataset.body);
+        });
         $("#infoClose").addEventListener("click", clearSelection);
         $("#clearBtn").addEventListener("click", clearSelection);
+        $("#focusBtn").addEventListener("click", () => {
+            if (state.selected) focusBody(state.selected.b.name);
+        });
         $("#followBtn").addEventListener("click", () => {
             if (!state.selected) return;
             setFollow(state.follow === state.selected.b.name ? "" : state.selected.b.name);
@@ -185,6 +221,7 @@
         $("#helpBtn").addEventListener("click", () => toggleHelp($("#help").hidden));
         $("#helpClose").addEventListener("click", () => toggleHelp(false));
         $("#help").addEventListener("click", e => { if (e.target.id === "help") toggleHelp(false); });
+
         function onFullscreenChange() {
             syncFullscreenBtn();
             measureViewport(viewport);

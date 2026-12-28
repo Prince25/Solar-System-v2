@@ -11,6 +11,7 @@
     const TAU = Math.PI * 2;
     const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
     const AU_KM = 149.5978707;
+    const LIGHT_SEC_PER_AU = 499.004784;
     const PERSP = 1500;          // baseline perspective, see perspNow()
     const RS = 203, RP = 0.32;   // display radius = RS * AU^RP (radial compression)
     const ZOOM_MIN = 0.08, ZOOM_MAX = 14, PITCH_MAX = 89.4;
@@ -21,6 +22,7 @@
     const lerp = (a, b, t) => a + (b - a) * t;
     const pad2 = n => String(n).padStart(2, "0");
     const nowDays = () => (Date.now() - J2000_MS) / 86400000;
+    const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
     /* speed slider (0..100) <-> simulated days per real second */
     const DPS_MIN = 0.002, DPS_MAX = 20000;
@@ -30,12 +32,14 @@
     const state = {
         days: nowDays(),                // simulated epoch, days after J2000.0
         playing: true,
+        dir: 1,                         // 1 = forward, -1 = reverse
         dps: 0,
         zoom: 1,
         pitch: 58,
         yaw: -18,
         panX: 0,
         panY: 0,
+        camTarget: null,                // active smooth camera transition goal
         follow: "",
         selected: null,
         hovered: null,
@@ -48,9 +52,9 @@
     const bodyPx = re => state.layers.realSize ? Math.max(1.2, re * 1.25) : Math.max(3.4, 6.6 * Math.pow(re, 0.42));
 
     SS.state = {
-        $, $$, DEG, TAU, J2000_MS, AU_KM, PERSP, RS, RP,
+        $, $$, DEG, TAU, J2000_MS, AU_KM, LIGHT_SEC_PER_AU, PERSP, RS, RP,
         ZOOM_MIN, ZOOM_MAX, PITCH_MAX, GRID_AUS, SUN_GLOW1, SUN_GLOW2,
-        DPS_MIN, DPS_MAX, clamp, lerp, pad2, nowDays, sliderToDps, dpsToSlider,
+        DPS_MIN, DPS_MAX, clamp, lerp, pad2, nowDays, prefersReducedMotion, sliderToDps, dpsToSlider,
         state, rpx, sunPx, bodyPx
     };
 })();

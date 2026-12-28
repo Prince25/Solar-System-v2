@@ -6,10 +6,10 @@
     const { CAM, measureViewport, fitZoom } = SS.math;
     const { viewport, initScene, applySizes } = SS.scene;
     const { sizeCanvas, drawFx } = SS.canvas;
-    const { applyCamera, updateBodies, updateCameraLock } = SS.render;
+    const { stepCamera, applyCamera, updateBodies, updateLabels, updateCameraLock } = SS.render;
     const {
-        speedSlider, buildToggles, buildBodyList, buildFollowOptions,
-        setDps, setPlaying, markView, selectBody, markBodyList, updateReadouts
+        speedSlider, buildToggles, buildBodyList, buildFollowOptions, buildEpochOptions,
+        setDps, setDir, setPlaying, markView, selectBody, markBodyList, updateReadouts
     } = SS.ui;
     const { bindInputs } = SS.input;
 
@@ -22,11 +22,13 @@
         lastFrame = now;
         if (dt > 0) fps = lerp(fps, 1 / dt, 0.05);
 
-        if (state.playing) state.days += dt * state.dps;
-        updateCameraLock();
+        if (state.playing) state.days += dt * state.dps * state.dir;
+        stepCamera(dt);
+        updateCameraLock(dt);
         applyCamera();
         updateBodies();
-        drawFx();
+        updateLabels();
+        drawFx(now);
         if (++hudTick % 8 === 0) updateReadouts(fps);
         requestAnimationFrame(frame);
     }
@@ -38,11 +40,14 @@
     buildToggles();
     buildBodyList();
     buildFollowOptions();
+    buildEpochOptions();
+    setDir(1);
     setDps(sliderToDps(parseFloat(speedSlider.value)));
     setPlaying(true);
     applySizes();
     applyCamera();
     updateBodies();
+    updateLabels();
     markView("tilt");
     if (CAM.vw > 760) selectBody("Earth");
     else markBodyList();

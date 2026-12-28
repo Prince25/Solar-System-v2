@@ -21,17 +21,19 @@
         return E;
     }
 
-    /* Turn (argument of latitude u, heliocentric distance rAU) into scene coords.
+    /* Turn (argument of latitude u, heliocentric distance rAU) into scene and true AU coords.
        The scene XY plane is the ecliptic; +Z is "up" out of it. */
     function place(b, u, rAU) {
         const rr = rpx(rAU);
         const cu = Math.cos(u), su = Math.sin(u);
         const ci = Math.cos(b.iEx), si = Math.sin(b.iEx);
         const cO = Math.cos(b.nodeR), sO = Math.sin(b.nodeR);
+        const ux = cO * cu - sO * su * ci;
+        const uy = sO * cu + cO * su * ci;
+        const uz = su * si;
         return {
-            x: rr * (cO * cu - sO * su * ci),
-            y: rr * (sO * cu + cO * su * ci),
-            z: rr * su * si,
+            x: rr * ux, y: rr * uy, z: rr * uz,
+            xAU: rAU * ux, yAU: rAU * uy, zAU: rAU * uz,
             rAU, u, rr
         };
     }
@@ -42,13 +44,15 @@
         const nu = 2 * Math.atan2(Math.sqrt(1 + b.e) * Math.sin(E / 2), Math.sqrt(1 - b.e) * Math.cos(E / 2));
         const rAU = b.a * (1 - b.e * Math.cos(E));
         const p = place(b, nu + b.w, rAU);
+        p.E = E;
         p.meanAnomaly = ((M % TAU) + TAU) % TAU;
         p.rAUtrue = rAU;
+        p.latDeg = Math.asin(clamp(p.zAU / Math.max(1e-9, rAU), -1, 1)) / DEG;
         return p;
     }
 
     /* Camera snapshot refreshed once per frame by syncCamera() to avoid redundant trig. */
-    const CAM = { cy: 1, sy: 0, cp: 1, sp: 0, s: 1, panX: 0, panY: 0, vw: 1, vh: 1, fitRef: 1, perspE: PERSP };
+    const CAM = { cy: 1, sy: 0, cp: 1, sp: 0, s: 1, bbScale: 1, panX: 0, panY: 0, vw: 1, vh: 1, fitRef: 1, perspE: PERSP };
 
     function measureViewport(el) {
         const r = el.getBoundingClientRect();
@@ -78,7 +82,9 @@
         const a = state.yaw * DEG, p = state.pitch * DEG;
         CAM.cy = Math.cos(a); CAM.sy = Math.sin(a);
         CAM.cp = Math.cos(p); CAM.sp = Math.sin(p);
-        CAM.s = state.zoom; CAM.panX = state.panX; CAM.panY = state.panY;
+        CAM.s = state.zoom;
+        CAM.bbScale = Math.pow(1 / Math.max(0.01, state.zoom), 0.55);
+        CAM.panX = state.panX; CAM.panY = state.panY;
         CAM.fitRef = fitZoomRaw();          // cheap: uses the cached viewport size
         CAM.perspE = perspNow();
     }
@@ -86,7 +92,7 @@
     /* Mirror #plane CSS chain: translate(pan) · scale3d(zoom) · rotateX(pitch) · rotateZ(yaw),
        then parent perspective (after pan). Returns viewport-centre offset.
        raw = pre-perspective (required for camera lock, not sx); ok = false behind camera. */
-    const SP = { x: 0, y: 0, sx: 0, sy: 0, rawX: 0, rawY: 0, depth: 0, k: 1, ok: true };   // scratch: never re-allocated per frame
+    const SP = { x: 0, y: 0, sx: 0, sy: 0, rawX: 0, rawY: 0, x1: 0, y2: 0, z2: 0, depth: 0, k: 1, ok: true };   // scratch: never re-allocated per frame
     function projInto(x, y, z, out) {
         const x1 = x * CAM.cy - y * CAM.sy, y1 = x * CAM.sy + y * CAM.cy;
         const y2 = y1 * CAM.cp - z * CAM.sp, z2 = y1 * CAM.sp + z * CAM.cp;
@@ -94,6 +100,7 @@
         const den = CAM.perspE - s * z2;
         out.ok = den >= 1;
         const k = CAM.perspE / Math.max(1, den);
+        out.x1 = x1; out.y2 = y2; out.z2 = z2;
         out.rawX = s * x1; out.rawY = s * y2; out.depth = s * z2; out.k = k;
         out.x = out.rawX * k; out.y = out.rawY * k;
         out.sx = (out.rawX + CAM.panX) * k; out.sy = (out.rawY + CAM.panY) * k;

@@ -2,15 +2,23 @@
 (() => {
     "use strict";
     const SS = (globalThis.SolarSystem = globalThis.SolarSystem || {});
-    const { AU_KM } = SS.state;
+    const { AU_KM, LIGHT_SEC_PER_AU } = SS.state;
 
-    function formatRate(dps) {
-        if (dps < 1 / 24) return (dps * 1440).toFixed(0) + " min/s";
-        if (dps < 1) return (dps * 24).toFixed(1) + " hr/s";
-        if (dps < 30) return dps.toFixed(dps < 10 ? 2 : 1) + " days/s";
-        if (dps < 400) return (dps / 30.44).toFixed(1) + " months/s";
-        if (dps < 4000) return (dps / 365.25).toFixed(1) + " yr/s";
-        return Math.round(dps / 365.25) + " yr/s";
+    function formatRate(dps, dir = 1) {
+        const sign = dir < 0 ? "−" : "";
+        if (dps < 1 / 24) return sign + (dps * 1440).toFixed(0) + " min/s";
+        if (dps < 1) return sign + (dps * 24).toFixed(1) + " hr/s";
+        if (dps < 30) return sign + dps.toFixed(dps < 10 ? 2 : 1) + " days/s";
+        if (dps < 400) return sign + (dps / 30.44).toFixed(1) + " months/s";
+        if (dps < 4000) return sign + (dps / 365.25).toFixed(1) + " yr/s";
+        return sign + Math.round(dps / 365.25) + " yr/s";
+    }
+
+    function formatLightTime(au) {
+        const sec = au * LIGHT_SEC_PER_AU;
+        if (sec < 60) return sec.toFixed(1) + " lt-s";
+        if (sec < 3600) return (sec / 60).toFixed(1) + " lt-min";
+        return (sec / 3600).toFixed(2) + " lt-hr";
     }
 
     function formatDuration(days) {
@@ -28,5 +36,5 @@
     const normDeg = x => ((x % 360) + 360) % 360;
     const dash = x => (x === undefined || x === null || x === "") ? "—" : x;
 
-    SS.format = { formatRate, formatDuration, fmtAU, fmtMkm, orbSpeed, normDeg, dash };
+    SS.format = { formatRate, formatLightTime, formatDuration, fmtAU, fmtMkm, orbSpeed, normDeg, dash };
 })();

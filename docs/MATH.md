@@ -83,7 +83,7 @@ The same compression function is applied to both body positions (`place()`) and 
 | Jupiter | 5.203 | 344.1 | 4.950 / 5.455 | 338.7 / 349.4 | 1.10 | 1.03 |
 | Pluto | 39.482 | 658.2 | 29.66 / 49.31 | 600.6 / 706.7 | 1.66 | 1.18 |
 | Halley | 17.834 | 510.4 | 0.586 / 35.08 | 171.1 / 633.8 | 59.9 | 3.70 |
-| Hale-Bopp | 180.0 | 1069.5 | 0.900 / 359.1 | 196.3 / 1334.0 | 399.0 | 6.80 |
+| Hale-Bopp | 186.0 | 1080.8 | 0.914 / 371.1 | 197.2 / 1348.2 | 406.0 | 6.84 |
 
 Compressing by `AU^0.32` fits Mercury through Neptune into a ~4× visual radius span instead of ~78×, at the cost of visually squashing orbital eccentricity (most noticeably for comets). Reference radii: `rpx(1) = 203`, `rpx(10) = 424`, `rpx(41) = 666` (fit-system reach), `rpx(52) = 719` (outer Kuiper belt).
 
@@ -125,8 +125,11 @@ sx = (rawX + panX) * k;  sy = (rawY + panY) * k;   // screen offset from center
 
 Two invariants to preserve:
 
-- **Camera lock uses `rawX` / `rawY`, not `sx` / `sy`.** `updateCameraLock()` lerps pan toward `-raw` at `0.16` per frame; feeding `sx` back into pan would diverge.
+- **Camera lock uses `rawX` / `rawY`, not `sx` / `sy`.** `updateCameraLock(dt)` eases pan toward `-raw` using `1 - exp(-10 * dt)` (snapping immediately when reduced motion is enabled); feeding `sx` back into pan would diverge.
 - **Behind-camera clipping:** `ok` is false when `den < 1`, and canvas draw loops break segments on `!SP.ok` while `max(1, den)` keeps `k` finite.
+- **Local body scaling:** `.body-scale` applies `scale3d(CAM.bbScale, CAM.bbScale, CAM.bbScale)` around sprites, rings, and moons so all three stay proportionally locked at every zoom. `.bb` only counter-rotates to face the camera.
+- **Ring split seam:** `.ring-back` and `.ring-front` rotate inside each planet's tilted `.ring-plane` by `atan2(-sin(yaw) * sin(pitch), cos(tilt) * cos(yaw) * sin(pitch) + sin(tilt) * cos(pitch))` so the front/back occlusion seam tracks the camera silhouette.
+- **Orbit sampling:** `orbitPts()` samples uniformly in eccentric anomaly `E` (180–720 segments) to keep steep comet ellipses smooth.
 
 ### Zoom-scaled perspective
 
@@ -154,7 +157,10 @@ The same saturating law is applied to belt rocks in `drawBelt()`. Clamping to `[
 | Readout | Formula |
 |---------|---------|
 | Orbital speed | vis-viva: $v = 29.78 \sqrt{2/r - 1/a}$ km/s |
-| Distance | `rAUtrue` AU and `rAUtrue * 149.5978707` Mkm |
+| Distance from Sun | `rAUtrue` AU and `rAUtrue * 149.5978707` Mkm |
+| Distance from Earth | 3D Euclidean AU distance from uncompressed `(xAU, yAU, zAU)` |
+| Light time | `distance_AU * 499.004784` s (`lt-s`, `lt-min`, or `lt-hr`) |
+| Ecliptic latitude | `asin(zAU / rAUtrue)` in degrees |
 | True anomaly | `normDeg((p.u - ω) / DEG)` |
 | Orbit progress | `M / 2π` (mean anomaly fraction) |
 | Next perihelion | `(1 - M / 2π) * P` |
@@ -168,7 +174,7 @@ The same saturating law is applied to belt rocks in `drawBelt()`. Clamping to `[
 | Two-body Keplerian motion only | No perturbations, precession, or JPL ephemeris terms. Accurate for years, not centuries. |
 | Fixed J2000.0 osculating elements | Slow drift in orbital elements is unmodeled. |
 | Circular parent-centered moon orbits | Periods are real; display radii are illustrative. |
-| Screen-space terminator shading | Radial gradient aims toward the Sun's screen position, not full 3D lighting. |
+| Radial-gradient 3D phase shading | Uses the 3D camera-space planet-to-Sun vector for highlight direction and phase falloff rather than per-pixel sphere lighting. |
 | Repeating gradient surface spin | Texture offsets horizontally across the sprite instead of sphere-mapping. |
-| Procedural debris belts | Asteroid and Kuiper belt rocks are randomized for visual context. |
-| Screen-space star field | Parallax shifts with yaw and pitch instead of rotating on a celestial sphere. |
+| Procedural debris belts | Seeded asteroid and Kuiper belt rocks provide visual context. |
+| Procedural celestial sphere | 540 seeded 3D stars and a tilted galactic band rotate with the camera rather than plotting a real star catalog. |

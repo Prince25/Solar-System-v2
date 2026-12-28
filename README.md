@@ -20,7 +20,7 @@ python3 -m http.server 8000     # -> http://localhost:8000/
 npx serve .
 ```
 
-Planets, moons, and rings use CSS 3D transforms. Orbit paths, the AU grid, and both debris belts are drawn on a Canvas 2D overlay so lines stay sharp at any zoom level.
+Planets, moons, and rings use CSS 3D transforms. The 3D starfield, galactic band, orbit paths, directional wakes, moon orbits, AU grid, apsis markers, and both debris belts are drawn on a Canvas 2D overlay so lines stay sharp at any zoom level. Labels render in a separate screen-space layer with collision avoidance.
 
 ## Controls
 
@@ -32,14 +32,18 @@ The left icon rail opens compact drawers for Playback, Camera, Layers, and Bodie
 | Zoom | wheel · `+` / `−` · pinch |
 | Pan | shift-drag · right-drag |
 | Pause / resume | `Space` |
+| Reverse time direction | `R` · Playback drawer |
+| Halve / double time rate | `[` / `]` |
+| Step simulation by 1 day | `,` / `.` |
 | Select a body | click · `1`…`9` `0` (planets) · Bodies drawer |
+| Focus / fly to body | double-click · Focus button |
 | Follow / lock camera | `F` (cycles) · Camera drawer |
-| Jump to today | `T` · Playback drawer |
+| Jump to today / event | `T` · Playback drawer |
 | Fit whole system | `Home` |
 | Layers | `O` orbits · `L` labels · `M` moons · `B` asteroid belt · `K` Kuiper belt · `C` comets · `G` AU grid |
 | Help / close drawer / clear selection | `H` or `?` · `Esc` |
 
-Time rates run from ~3 minutes/s to ~55 years/s. The drawers also include four camera presets, an orbit-tilt exaggeration slider (1×–8×), eight display layers, and a per-body card with live distance, orbital speed, true anomaly, and orbit progress.
+Time rates run from ~3 minutes/s to ~55 years/s in either direction. The drawers also include seven historical/upcoming event bookmarks, four camera presets with smooth transitions, an orbit-tilt exaggeration slider (1×–8×), eight display layers, and a per-body card with live distance from the Sun and Earth, light-time, ecliptic latitude, orbital speed, true anomaly, and orbit progress.
 
 ## How it works
 
@@ -80,3 +84,7 @@ styles.css       telemetry theme, layout, 3D styles, responsive rules
 js/              modular JS scripts (data, state, format, math, scene, canvas, render, ui, input, main)
 docs/MATH.md     orbital model, projection math, approximations
 ```
+
+## Enhanced with LLM
+
+Parts of the modularization, orbital math fixes (Danby/Halley Kepler solver, J2000 comet and Ceres elements, 3D ring-split and projection parity), UI redesign, and headless browser regression checks were developed with LLM assistance and verified against analytical and rendered outputs.
